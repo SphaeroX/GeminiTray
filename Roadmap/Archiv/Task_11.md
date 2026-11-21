@@ -100,19 +100,25 @@ Taskspezifische Informationen während der Arbeit hier festhalten. Taskübergrei
 
 Reihenfolge und Details stehen in `AGENTS.md`, Abschnitt "Abschluss- und Archivierungs-Workflow".
 
-- [ ] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün
-- [ ] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
-- [ ] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
-- [ ] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+- [x] Alle Akzeptanzkriterien erfüllt, Tests liegen permanent in `tests/` und laufen grün – mit bewusster Ausnahme Updater (siehe Abschluss unten)
+- [x] Abschnitt "Erkenntnisse für Folge-Agenten" unten ausgefüllt
+- [x] Folge-Tasks und `Roadmap/README.md` geprüft und bei Bedarf angepasst
+- [x] Datei ohne `RUN_` nach `Roadmap/Archiv/` verschoben
+
+**Abschluss 2026-11-21 (Agent):** Auf Entscheidung des Nutzers wird der Updater-Schlüssel vorerst **nicht** eingerichtet; Task wird trotzdem archiviert. Releases laufen weiter wie bisher (Installer ohne Signatur/`latest.json`, In-App-Updater zeigt „disabled“). Inzwischen veröffentlicht: v2.0.0, v2.0.1, v2.1.0, v2.2.0, v2.3.0. Stand bei Abschluss: `npm test` grün auf `main`, `npm run version:check` → 2.3.0 ✓, kein Schlüssel unter `%USERPROFILE%\.tauri`, keine GitHub-Secrets gesetzt.
+
+Akzeptanzkriterien-Stand:
+- „Release enthält Installer, Signaturen und `latest.json`“ – nur Installer (Schlüssel bewusst zurückgestellt).
+- „Installiertes 2.x findet Test-Release“ – nicht geprüft, Updater inaktiv.
+- Root-`AGENTS.md`/`README.md` beschreiben den neuen Stack (Electron nur noch im 1.x-Hinweis) – erfüllt.
+- `npm test` grün auf `main` – erfüllt.
+
+Die Gesamt-Prüfliste oben hat der Nutzer nicht formell abgehakt; die Funktionen werden seit 2.0.0 im Alltag genutzt und über Folge-Releases nachgebessert. Der Punkt „Modell-Download“ (T05) ist seit dem Wechsel auf Geminis eigene Spracheingabe hinfällig.
 
 ## Erkenntnisse für Folge-Agenten
 
-<!-- ERKENNTNISSE-OFFEN: Vor der Archivierung ausfüllen und diese Zeile löschen. -->
-
-Vor der Archivierung vom Agenten auszufüllen. Schreibe so, dass ein Agent, der diesen Task nie gesehen hat, davon bei späteren Tasks profitiert:
-
-- **Umgesetzt (und Abweichungen vom Plan):**
-- **Learnings & Stolpersteine:**
-- **Wichtige Entscheidungen und ihre Gründe:**
-- **Auswirkungen auf Folge-Tasks:**
-- **Hinweise zu Tests und Befehlen:**
+- **Umgesetzt (und Abweichungen vom Plan):** Updater-Plugin, Einstellungsseite „Updates“, Tray-Eintrag, Release-Workflow (`tauri-action`, Draft-Release), CI-Workflow, `scripts/release.mjs` + `version-check.mjs`. Abweichung: kein Signaturschlüssel → Updater inaktiv, Releases nur mit Installer. Merge nach `main` und Releases bis 2.3.0 sind erfolgt.
+- **Learnings & Stolpersteine:** Der Workflow erkennt fehlendes Secret selbst und baut dann ohne Updater-Artefakte – kein Fehlschlag. `npx` in der PowerShell des Nutzers scheitert an der Execution Policy; `npx.cmd` verwenden. `tauri signer generate` fragt das Passwort interaktiv ab – der Nutzer muss es selbst eintippen.
+- **Wichtige Entscheidungen und ihre Gründe:** Updater-Schlüssel auf Wunsch des Nutzers zurückgestellt (2026-11-21). Private Schlüssel und Secrets trägt nie der Agent in GitHub ein.
+- **Auswirkungen auf Folge-Tasks:** Keine Folge-Tasks mehr. Wer den Updater später aktiviert: Schlüssel erzeugen, Pubkey in `tauri.conf.json`, zwei Secrets setzen (Root-`AGENTS.md`), dann Release mit Versionssprung und Update-Pfad mit einem weiteren Release prüfen. Nutzer bis dahin müssen manuell neu installieren.
+- **Hinweise zu Tests und Befehlen:** `npm test`, `npm run version:check`; Release nur auf Wunsch über `npm run release`.
