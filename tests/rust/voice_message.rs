@@ -1,4 +1,4 @@
-use gemini_tray_lib::voice_message::{compose, should_send};
+use gemini_tray_lib::voice_message::{compose, initial_input, recognized, should_send};
 
 #[test]
 fn plain_text_is_trimmed() {
@@ -19,9 +19,35 @@ fn empty_prefix_is_ignored() {
 }
 
 #[test]
-fn nothing_recognised_gives_none_even_with_prefix() {
-    assert_eq!(compose(Some("Erkläre kurz:"), "   "), None);
+fn empty_parts_are_left_out() {
+    assert_eq!(compose(Some("Erkläre kurz:"), "   "), Some("Erkläre kurz:".into()));
     assert_eq!(compose(None, ""), None);
+}
+
+#[test]
+fn pending_prompt_goes_in_front_of_the_draft() {
+    assert_eq!(initial_input(Some("Übersetze:"), "Hallo Welt"), "Übersetze:
+
+Hallo Welt");
+    assert_eq!(initial_input(Some("Übersetze:"), ""), "Übersetze:");
+    assert_eq!(initial_input(None, "  "), "");
+}
+
+#[test]
+fn spoken_text_behind_the_prompt_counts_as_recognised() {
+    assert!(recognized("Übersetze:", "Übersetze: Dies ist ein Test."));
+    assert!(recognized("", "Dies ist ein Test."));
+}
+
+#[test]
+fn unchanged_or_empty_input_is_not_recognised() {
+    assert!(!recognized("Übersetze:", "Übersetze:"));
+    // Gemini may change line breaks and spaces of the text that was already there.
+    assert!(!recognized("Zeile eins
+
+Zeile zwei", "Zeile eins
+Zeile zwei "));
+    assert!(!recognized("", "   "));
 }
 
 #[test]

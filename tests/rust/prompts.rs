@@ -1,4 +1,4 @@
-use gemini_tray_lib::prompts::{center_top, take_for_message, Active};
+use gemini_tray_lib::prompts::{center_top, take_for_message, take_pending, Active};
 use gemini_tray_lib::settings::Prompt;
 
 fn prompt() -> Prompt {
@@ -18,6 +18,15 @@ fn prefilled_prompt_is_not_added_twice() {
     let mut a = Active { prompt: Some(prompt()), prefilled: true };
     assert_eq!(take_for_message(&mut a), None);
     assert_eq!(a, Active::default(), "selection ends after the message anyway");
+}
+
+#[test]
+fn pending_prompt_is_handed_out_once_and_stays_active() {
+    let mut a = Active { prompt: Some(prompt()), prefilled: false };
+    assert_eq!(take_pending(&mut a), Some("Erkläre kurz:".into()));
+    assert_eq!(a, Active { prompt: Some(prompt()), prefilled: true });
+    assert_eq!(take_pending(&mut a), None, "already in the input");
+    assert_eq!(take_pending(&mut Active::default()), None);
 }
 
 #[test]

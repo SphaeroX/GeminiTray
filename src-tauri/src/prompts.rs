@@ -30,6 +30,18 @@ pub fn take_for_message(active: &mut Active) -> Option<String> {
     }
 }
 
+/// Content of a prompt that is not in the Gemini input yet; marks it as pre-filled (the caller
+/// puts it there). The prompt stays active.
+pub fn take_pending(active: &mut Active) -> Option<String> {
+    match &active.prompt {
+        Some(p) if !active.prefilled => {
+            active.prefilled = true;
+            Some(p.content.clone())
+        }
+        _ => None,
+    }
+}
+
 #[derive(Default)]
 pub struct PromptState {
     active: Mutex<Active>,
@@ -43,6 +55,12 @@ pub fn take_active_content(app: &AppHandle) -> Option<String> {
     let state = app.try_state::<PromptState>()?;
     let mut guard = state.active.lock().unwrap();
     take_for_message(&mut guard)
+}
+
+pub fn take_pending_content(app: &AppHandle) -> Option<String> {
+    let state = app.try_state::<PromptState>()?;
+    let mut guard = state.active.lock().unwrap();
+    take_pending(&mut guard)
 }
 
 /// Alt+J: show the quick menu on the monitor under the mouse.

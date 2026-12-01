@@ -1,10 +1,12 @@
 //! Dictation (Alt+Shift+V) and voice messages (Alt+V) using Gemini's own voice input.
 //!
-//! Start: the prompt text that is already there (a draft or a pre-filled prompt) is cut and kept,
-//! then Gemini's microphone is switched on. Stop: the microphone is switched off, the recognised
-//! text is cut from the prompt and
-//! - dictation: copied to the clipboard; the draft is put back,
-//! - voice message: draft + recognised text are put back and (optionally) sent.
+//! - Dictation: the text already in the input (draft) is cut and kept, Gemini's microphone is
+//!   switched on; on stop the recognised text is cut, copied to the clipboard and the draft is put
+//!   back.
+//! - Voice message: the draft and the active prompt stay in the input (caret at the end), Gemini
+//!   appends the spoken text behind them; on stop the input is (optionally) sent. Gemini writes
+//!   its transcript relative to the text it saw at dictation start, so nothing may be cut out.
+//! Cancel: the input is cleared and the text from before the recording is put back.
 
 pub mod levels;
 pub mod machine;
@@ -184,6 +186,20 @@ fn start(app: &AppHandle, mode: Mode) {
                 return Err(BridgeError::NotReady);
             }
             let draft = bridge::take_text(&app)?;
+            let draft = match mode {
+                Mode::Dictation => draft,
+                // Voice message: the prompt and the draft stay in the input and Gemini appends the
+                // transcript behind them (see voice_message). Re-inserting puts the caret at the end.
+                Mode::Message => {
+                    let pending = crate::prompts::take_pending_content(&app);
+                    let input = crate::voice_message::initial_input(pending.as_deref(), &draft);
+                    *app.state::<VoiceState>().draft.lock().unwrap() = input.clone();
+                    if !input.is_empty() {
+                        bridge::insert_text(&app, &input)?;
+                    }
+                    input
+                }
+            };
             *app.state::<VoiceState>().draft.lock().unwrap() = draft;
             bridge::mic_start(&app)
         })();
@@ -277,7 +293,11 @@ fn stop_and_deliver(app: &AppHandle, mode: Mode) {
     let app = app.clone();
     std::thread::spawn(move || {
         let session = app.state::<VoiceState>().session.load(Ordering::SeqCst);
-        let result = bridge::mic_stop(&app).and_then(|_| bridge::take_text(&app));
+        // Dictation cuts the transcript out of the input; a voice message leaves everything in place.
+        let result = match mode {
+            Mode::Dictation => bridge::mic_stop(&app).and_then(|_| bridge::take_text(&app)),
+            Mode::Message => bridge::mic_stop(&app),
+        };
         if app.state::<VoiceState>().session.load(Ordering::SeqCst) != session {
             return; // cancelled meanwhile
         }
@@ -286,7 +306,11 @@ fn stop_and_deliver(app: &AppHandle, mode: Mode) {
         let text = match result {
             Ok(t) => t,
             Err(e) => {
-                restore_draft(&app);
+                match mode {
+                    Mode::Dictation => restore_draft(&app),
+                    // The draft never left the input.
+                    Mode::Message => app.state::<VoiceState>().draft.lock().unwrap().clear(),
+                }
                 notify::show(&app, Level::Error, "voice.failed", Some(e.to_string()));
                 return;
             }
