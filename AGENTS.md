@@ -49,7 +49,7 @@ npm run brand                     # re-render logo, app/tray icons, wordmarks, s
 ## Releases and auto-update
 
 - `.github/workflows/docs.yml` runs on pushes to `main` (UI, site or script changes), on releases and manually: it captures screenshots with `scripts/screenshots.mjs` (pages rendered in a browser with `src/lib/devmock.ts`, `?shot` mode), commits changed images and the README gallery (between `<!-- screenshots:start/end -->`) and deploys `site/` to GitHub Pages. When you change a window's look or add one, check `SHOTS`/`GALLERY` in the scripts.
-- `.github/workflows/release.yml` builds on tags `v*` with `tauri-action` (matrix: Windows + Ubuntu 22.04) and publishes a release with the NSIS installer and the Linux `.deb`/`.rpm`/`.AppImage`; with the signing secret set it also adds the signature and `latest.json` for the updater. `ci.yml` runs type check and tests on Windows and Linux on pushes and PRs.
+- `.github/workflows/release.yml` builds on tags `v*` with `tauri-action` (matrix: Windows + Ubuntu 24.04) and publishes a release with the NSIS installer and the Linux `.deb`/`.rpm`/`.AppImage`; with the signing secret set it also adds the signature and `latest.json` for the updater. `ci.yml` runs type check and tests on Windows and Linux on pushes and PRs.
 - The updater (`src-tauri/src/updates.rs`) is only active when `plugins.updater.pubkey` in `src-tauri/tauri.conf.json` is set. One-time setup by the maintainer:
   1. `npx tauri signer generate -w %USERPROFILE%\.tauri\gemini-tray.key` (keep the private key secret and backed up – losing it means existing installs can no longer update).
   2. Put the **public** key into `plugins.updater.pubkey`.
