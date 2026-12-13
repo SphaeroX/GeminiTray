@@ -1,6 +1,6 @@
 [package]
 name = "gemini-tray"
-version = "2.4.0"
+version = "2.4.1"
 description = "Google Gemini in the system tray"
 authors = ["SphaeroX"]
 license = "MIT"
