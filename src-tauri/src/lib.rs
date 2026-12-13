@@ -56,11 +56,15 @@ fn create_main_window(app: &tauri::AppHandle) -> tauri::Result<()> {
 
     let size = window.inner_size()?.to_logical::<f64>(window.scale_factor()?);
     let bar = windowing::TITLEBAR_HEIGHT;
-    window.add_child(
+    let titlebar = window.add_child(
         WebviewBuilder::new(windowing::TITLEBAR, WebviewUrl::App("titlebar.html".into())),
         LogicalPosition::new(0.0, 0.0),
         LogicalSize::new(size.width, bar),
     )?;
+    #[cfg(target_os = "linux")]
+    windowing::pin_titlebar_height(&titlebar);
+    #[cfg(not(target_os = "linux"))]
+    let _ = titlebar;
     let gemini = WebviewBuilder::new(windowing::GEMINI, WebviewUrl::External(url))
         .initialization_script(bridge::SCRIPT)
         // Links with target=_blank (and "Open link in new window") would otherwise be dropped.

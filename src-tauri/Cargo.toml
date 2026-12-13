@@ -41,6 +41,7 @@ windows = { version = "0.62", features = ["Win32_Media_Audio", "Win32_Media_Audi
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = "2.0.2"
 glib = "0.18.5"
+gtk = "0.18"
 
 [[test]]
 name = "links"

@@ -56,6 +56,28 @@ mod runtime {
         }
     }
 
+    /// Linux: Tauri packs child webviews into the window's GTK box with expand/fill, so the
+    /// bounds set by [`layout`] are ignored and GTK splits the height between the title bar
+    /// and Gemini by content (on the sign-in page the bar reached the middle of the window).
+    /// Pin the title bar to its height and let only the Gemini webview grow.
+    #[cfg(target_os = "linux")]
+    pub fn pin_titlebar_height(titlebar: &Webview) {
+        let height = TITLEBAR_HEIGHT as i32;
+        let result = titlebar.with_webview(move |wv| {
+            use gtk::prelude::*;
+            let view = wv.inner();
+            view.set_size_request(-1, height);
+            view.set_vexpand(false);
+            match view.parent().and_then(|p| p.downcast::<gtk::Box>().ok()) {
+                Some(parent) => parent.set_child_packing(&view, false, true, 0, gtk::PackType::Start),
+                None => log::warn!("title bar webview is not in a GtkBox – height not pinned"),
+            }
+        });
+        if let Err(e) = result {
+            log::error!("with_webview failed: {e}");
+        }
+    }
+
     pub fn show_main(app: &AppHandle) {
         if let Some(w) = main_window(app) {
             let _ = w.show();
