@@ -17,8 +17,8 @@ jobs:
         include:
           - os: windows-latest
             bundles: ""
-          # Oldest supported Ubuntu keeps the glibc requirement of the AppImage/.deb low.
-          - os: ubuntu-22.04
+          # 24.04: xcap needs PipeWire >= 1.0 headers (22.04 has 0.3.48).
+          - os: ubuntu-24.04
             bundles: "--bundles deb,rpm,appimage"
     runs-on: ${{ matrix.os }}
     steps:
