@@ -38,6 +38,10 @@ tauri-plugin-process = "2"
 webview2-com = "0.39"
 windows = { version = "0.62", features = ["Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "2.0.2"
+glib = "0.18.5"
+
 [[test]]
 name = "links"
 path = "../tests/rust/links.rs"

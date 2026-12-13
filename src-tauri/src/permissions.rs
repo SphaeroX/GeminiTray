@@ -1,4 +1,4 @@
-//! WebView2 permission handling for the Gemini webview: the microphone is allowed without a prompt
+//! WebView2 / WebKitGTK permission handling for the Gemini webview: the microphone is allowed without a prompt
 //! (Gemini's voice input is how dictation and voice messages work). Everything else keeps the
 //! WebView2 default.
 
@@ -34,5 +34,33 @@ pub fn allow_microphone(webview: &tauri::Webview) {
     }
 }
 
-#[cfg(not(windows))]
+/// Linux (WebKitGTK): enable media streams and grant microphone requests of the Gemini page.
+#[cfg(target_os = "linux")]
+pub fn allow_microphone(webview: &tauri::Webview) {
+    let result = webview.with_webview(|wv| {
+        use glib::object::{Cast, ObjectExt};
+        use webkit2gtk::{PermissionRequestExt, SettingsExt, UserMediaPermissionRequest, WebViewExt};
+        let view = wv.inner();
+        if let Some(settings) = WebViewExt::settings(&view) {
+            settings.set_enable_media_stream(true);
+        }
+        view.connect_permission_request(|_, request| {
+            // Microphone only; camera (or camera + microphone) keeps WebKit's default (denied).
+            let audio_only = request.downcast_ref::<UserMediaPermissionRequest>().is_some_and(|r| {
+                r.property::<bool>("is-for-audio-device") && !r.property::<bool>("is-for-video-device")
+            });
+            if audio_only {
+                request.allow();
+                true
+            } else {
+                false
+            }
+        });
+    });
+    if let Err(e) = result {
+        log::error!("with_webview failed: {e}");
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn allow_microphone(_webview: &tauri::Webview) {}

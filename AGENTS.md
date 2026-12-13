@@ -7,7 +7,7 @@ Gemini Tray is a Windows tray app (Tauri 2, Rust core, Vue 3 UI) that shows the 
 1. **Native first.** Everything the app can do itself is done in Rust: screen capture, clipboard, shortcuts, settings, window handling. Speech recognition is Gemini's own (user decision, 2026-11-20): the bridge switches Gemini's microphone on/off; whether it is listening is detected from the page's live microphone tracks (getUserMedia wrapper), not from icons.
 2. **One bridge.** The only code allowed to touch the Gemini page is `src/bridge/` (bundled to `src-tauri/bridge/gemini-bridge.js`). It offers: `insertText`, `insertImage`, `send`, `selfTest`, `micStart`, `micStop`, `isRecording`, `takeText`, `attachmentCount` (new chat is a navigation, no DOM access). All selectors live in `src/bridge/selectors.ts`. Adding a new operation needs a good reason and a test against fixtures in `tests/ui/fixtures/`.
 3. **Never lose user input.** If the bridge fails, dictated text or a screenshot goes to the clipboard and the user is told so.
-4. **Windows only.** No Linux/macOS code paths are required. Use `#[cfg(windows)]` where Win32/WebView2 APIs are called so that pure logic stays testable.
+4. **Windows first, Linux builds.** Windows is the main platform. Releases also ship Linux packages (deb, rpm, AppImage) and CI tests on Ubuntu, so the crate must compile and its tests pass on Linux: put Win32/WebView2 calls (and Windows-only dependencies) behind `#[cfg(windows)]` with a `#[cfg(not(windows))]` fallback. macOS is not supported.
 5. **Testable logic stays out of the Tauri runtime.** Put state machines, parsers, coordinate math, settings validation etc. in plain modules that do not need an `AppHandle`, and test them.
 
 ## Stack and layout
@@ -49,7 +49,7 @@ npm run brand                     # re-render logo, app/tray icons, wordmarks, s
 ## Releases and auto-update
 
 - `.github/workflows/docs.yml` runs on pushes to `main` (UI, site or script changes), on releases and manually: it captures screenshots with `scripts/screenshots.mjs` (pages rendered in a browser with `src/lib/devmock.ts`, `?shot` mode), commits changed images and the README gallery (between `<!-- screenshots:start/end -->`) and deploys `site/` to GitHub Pages. When you change a window's look or add one, check `SHOTS`/`GALLERY` in the scripts.
-- `.github/workflows/release.yml` builds on tags `v*` with `tauri-action` and publishes a release with the NSIS installer; with the signing secret set it also adds the signature and `latest.json` for the updater. `ci.yml` runs type check and tests on pushes and PRs.
+- `.github/workflows/release.yml` builds on tags `v*` with `tauri-action` (matrix: Windows + Ubuntu 22.04) and publishes a release with the NSIS installer and the Linux `.deb`/`.rpm`/`.AppImage`; with the signing secret set it also adds the signature and `latest.json` for the updater. `ci.yml` runs type check and tests on Windows and Linux on pushes and PRs.
 - The updater (`src-tauri/src/updates.rs`) is only active when `plugins.updater.pubkey` in `src-tauri/tauri.conf.json` is set. One-time setup by the maintainer:
   1. `npx tauri signer generate -w %USERPROFILE%\.tauri\gemini-tray.key` (keep the private key secret and backed up – losing it means existing installs can no longer update).
   2. Put the **public** key into `plugins.updater.pubkey`.

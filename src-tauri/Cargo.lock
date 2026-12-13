@@ -1679,6 +1679,7 @@ version = "2.3.1"
 dependencies = [
  "base64 0.23.1",
  "cookie",
+ "glib",
  "image",
  "log",
  "serde",
@@ -1696,6 +1697,7 @@ dependencies = [
  "tungstenite",
  "ureq",
  "url",
+ "webkit2gtk",
  "webview2-com",
  "windows",
  "xcap",

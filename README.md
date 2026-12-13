@@ -39,6 +39,8 @@ All shortcuts can be changed in the settings.
 
 Download the latest `Gemini Tray_x.y.z_x64-setup.exe` from the [Releases](https://github.com/SphaeroX/GeminiTray/releases) page and run it. Requirements: Windows 10 or 11 (64-bit). Updates are installed from within the app.
 
+**Linux (experimental):** the same Releases page has a `.deb` (Debian/Ubuntu), an `.rpm` (Fedora/openSUSE) and a portable `.AppImage` (x64). Requires WebKitGTK 4.1 and a desktop with a system tray (on GNOME: the AppIndicator extension). Windows is the main platform; on Linux, global shortcuts work on X11 only (not on Wayland), and the voice level meter, window opacity and paste-into-app after a screenshot are not available. Sign in with browser looks for Chrome, Chromium or Edge in the usual install locations. Updates are installed manually.
+
 On first start, sign in to your Google account in the Gemini window. If Google refuses the sign-in inside the app, use **Tray menu → Sign in with browser**: Gemini Tray opens Chrome or Edge, you sign in there, and the session is taken over.
 
 ## Privacy
@@ -58,6 +60,7 @@ npm install
 npm run tauri dev      # run in development mode
 npm test               # run all tests (Vitest + cargo test)
 npm run tauri build    # build the installer (src-tauri/target/release/bundle/nsis)
+# Linux: npm run tauri build -- --bundles deb,rpm,appimage (needs libwebkit2gtk-4.1-dev etc., see .github/workflows/release.yml)
 npm run screenshots    # re-capture images/screenshots and the README gallery (needs Microsoft Edge)
 npm run site           # build the GitHub Pages website into _site/
 ```
