@@ -18,6 +18,24 @@ pub fn candidate_paths(env: &dyn Fn(&str) -> Option<String>) -> Vec<PathBuf> {
     out
 }
 
+/// Linux: Chrome, Chromium and Edge from the usual package locations (Chrome first).
+pub fn linux_candidate_paths() -> Vec<PathBuf> {
+    [
+        "/usr/bin/google-chrome",
+        "/usr/bin/google-chrome-stable",
+        "/opt/google/chrome/chrome",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+        "/snap/bin/chromium",
+        "/usr/bin/microsoft-edge",
+        "/usr/bin/microsoft-edge-stable",
+        "/opt/microsoft/msedge/msedge",
+    ]
+    .iter()
+    .map(PathBuf::from)
+    .collect()
+}
+
 /// First candidate that exists.
 pub fn pick_browser(candidates: &[PathBuf], exists: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
     candidates.iter().find(|p| exists(p)).cloned()
@@ -72,8 +90,14 @@ mod runtime {
     }
 
     pub fn find_browser() -> Option<PathBuf> {
-        let env = |k: &str| std::env::var(k).ok();
-        pick_browser(&candidate_paths(&env), &|p| p.exists())
+        #[cfg(windows)]
+        let candidates = {
+            let env = |k: &str| std::env::var(k).ok();
+            candidate_paths(&env)
+        };
+        #[cfg(not(windows))]
+        let candidates = linux_candidate_paths();
+        pick_browser(&candidates, &|p| p.exists())
     }
 
     fn ws_url(port: u16) -> Result<String, LoginError> {

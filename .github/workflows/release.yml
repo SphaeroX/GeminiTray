@@ -11,9 +11,26 @@ permissions:
 
 jobs:
   release:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            bundles: ""
+          # Oldest supported Ubuntu keeps the glibc requirement of the AppImage/.deb low.
+          - os: ubuntu-22.04
+            bundles: "--bundles deb,rpm,appimage"
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            patchelf libxdo-dev libssl-dev libgtk-3-dev libpipewire-0.3-dev libgbm-dev libxcb1-dev \
+            libxrandr-dev libdbus-1-dev libegl1-mesa-dev clang
 
       - uses: actions/setup-node@v4
         with:
@@ -60,8 +77,10 @@ jobs:
           releaseBody: |
             See the commit history for changes.
 
-            **Upgrading from 1.x:** uninstall Gemini Tray 1.x first, then run the installer below.
+            **Windows:** run `Gemini Tray_x.y.z_x64-setup.exe`. Upgrading from 1.x: uninstall Gemini Tray 1.x first.
+
+            **Linux:** `.deb` (Debian/Ubuntu), `.rpm` (Fedora/openSUSE) or the portable `.AppImage`.
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: ${{ steps.updater.outputs.json == 'true' }}
-          args: ${{ steps.updater.outputs.args }}
+          args: ${{ steps.updater.outputs.args }} ${{ matrix.bundles }}

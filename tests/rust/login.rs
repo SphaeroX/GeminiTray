@@ -83,6 +83,7 @@ fn signin_urls_are_recognized() {
     assert!(!is_signin_url("not a url"));
 }
 
+#[cfg(windows)]
 #[test]
 fn chrome_is_preferred_over_edge() {
     let env = |k: &str| match k {
@@ -103,6 +104,14 @@ fn chrome_is_preferred_over_edge() {
     let edge_only = |p: &Path| p.ends_with("msedge.exe") && p.starts_with(r"C:\PF86");
     assert!(pick_browser(&candidates, &edge_only).unwrap().ends_with("msedge.exe"));
     assert_eq!(pick_browser(&candidates, &|_| false), None);
+}
+
+#[test]
+fn linux_prefers_chrome_and_knows_chromium() {
+    let c = gemini_tray_lib::login::browser::linux_candidate_paths();
+    assert!(c[0].ends_with("google-chrome"));
+    assert!(c.iter().any(|p| p.ends_with("chromium")));
+    assert_eq!(pick_browser(&c, &|p| p.ends_with("chromium")), Some(PathBuf::from("/usr/bin/chromium")));
 }
 
 #[test]
